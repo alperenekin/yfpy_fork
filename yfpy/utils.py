@@ -191,14 +191,15 @@ def convert_strings_to_numeric_equivalents(json_obj: Any) -> Union[int, float, A
         # Preserve strings with leading zeros (e.g. "01", "007")
         if len(json_obj) > 1 and json_obj.startswith("0"):
             return json_obj
-        # Pure integer
-        if json_obj.isdigit():
+        # Pure integer. isdigit() is also true for characters like "³", which int() rejects, so a team
+        # named "³" crashed the whole response; only ASCII digits are numbers in Yahoo's data.
+        if json_obj.isascii() and json_obj.isdigit():
             return int(json_obj)
         # Try safe float conversion, but only if it truly parses
         try:
             # Allow one leading minus and one dot for floats (e.g. "-3.5")
             cleaned = re.sub("[-]", "", re.sub("[.]", "", json_obj, count=1), count=1)
-            if cleaned.isdigit():
+            if cleaned.isascii() and cleaned.isdigit():
                 return float(json_obj)
         except ValueError:
             # Fall through to return original string
